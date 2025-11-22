@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <title>Calcolatore profitti</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 0.2rem;
+    }
+    h2 {
+      margin-top: 1.5rem;
+      font-size: 1.2rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px 24px;
+    }
+    label {
+      display: block;
+      font-size: 0.9rem;
+      margin-bottom: 4px;
+    }
+    input, select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      box-sizing: border-box;
+    }
+    .card {
+      border-radius: 12px;
+      border: 1px solid #e0e0e0;
+      padding: 16px;
+      margin-top: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .btn {
+      margin-top: 16px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .btn-primary {
+      background: black;
+      color: white;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 4px;
+      font-size: 0.95rem;
+    }
+    .row strong {
+      font-weight: 600;
+    }
+    .highlight {
+      font-size: 1.1rem;
+      margin-top: 8px;
+    }
+    small {
+      color: #666;
+      font-size: 0.8rem;
+    }
+    .muted {
+      color: #777;
+      font-size: 0.8rem;
+    }
+    .inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <h1>Calcolatore profitti</h1>
+  <p><small>Inserisci i tuoi numeri: funziona per Etsy, eBay o altri marketplace.</small></p>
+
+  <div style="margin: 8px 0 16px;">
+    <label>Preset commissioni marketplace</label>
+    <select id="presetCommissioni" onchange="applyPreset(); calcola();">
+      <option value="manuale">Manuale (nessun preset)</option>
+      <option value="etsy_it">Etsy (Italia – simile Alura)</option>
+      <option value="ebay_priv">eBay privato (Italia)</option>
+      <option value="ebay_pro">eBay professionale (abbigliamento)</option>
+    </select>
+    <div class="muted" style="margin-top:4px;">
+      Puoi usare un preset e poi modificare a mano le percentuali.
+    </div>
+  </div>
+
+  <h2>Dati di vendita</h2>
+  <div class="grid">
+    <div>
+      <label>Prezzo di vendita unitario</label>
+      <input type="number" id="prezzo" step="0.01" value="20">
+    </div>
+    <div>
+      <label>Sconto %</label>
+      <input type="number" id="sconto" step="0.01" value="0">
+    </div>
+    <div>
+      <label>Spedizione pagata dal cliente (per pezzo)</label>
+      <input type="number" id="spedizioneVendita" step="0.01" value="3">
+    </div>
+    <div>
+      <label>Quantità venduta</label>
+      <input type="number" id="qta" step="1" value="1">
+    </div>
+  </div>
+
+  <h2>Costi per pezzo</h2>
+  <div class="grid">
+    <div>
+      <label>Costo prodotto</label>
+      <input type="number" id="costoProdotto" step="0.01" value="6">
+    </div>
+    <div>
+      <label>Costo spedizione</label>
+      <input type="number" id="costoSpedizione" step="0.01" value="6">
+    </div>
+    <div>
+      <label>Costo marketing (Ads, promo, ecc.)</label>
+      <input type="number" id="costoMarketing" step="0.01" value="0">
+    </div>
+  </div>
+
+  <h2>Commissioni marketplace (ordine + pezzi)</h2>
+  <div class="grid">
+    <div>
+      <label>Listing fee per pezzo</label>
+      <input type="number" id="listingFee" step="0.01" value="0.20">
+    </div>
+    <div>
+      <label>Commissione vendita % (su incasso totale)</label>
+      <input type="number" id="feeTransPct" step="0.01" value="6.5">
+    </div>
+    <div>
+      <label>Commissione pagamento % (gateway del marketplace)</label>
+      <input type="number" id="feePayPct" step="0.01" value="4.2">
+    </div>
+    <div>
+      <label>Commissione pagamento fissa per ordine</label>
+      <input type="number" id="feePayFissa" step="0.01" value="0.25">
+    </div>
+    <div>
+      <label>Altre commissioni % (es. tassa regolatoria)</label>
+      <input type="number" id="feeAltrePct" step="0.01" value="0.32">
+    </div>
+    <div>
+      <label>Altre commissioni fisse per ordine</label>
+      <input type="number" id="feeAltreFissa" step="0.01" value="0">
+    </div>
+  </div>
+
+  <h2>Commissioni PayPal (opzionali)</h2>
+  <div class="inline">
+    <input type="checkbox" id="usePaypal" checked>
+    <label for="usePaypal">Applica commissioni PayPal a questo ordine</label>
+  </div>
+  <div class="grid">
+    <div>
+      <label>Commissione PayPal %</label>
+      <input type="number" id="paypalPct" step="0.01" value="3.4">
+    </div>
+    <div>
+      <label>Commissione PayPal fissa per pagamento</label>
+      <input type="number" id="paypalFissa" step="0.01" value="0.35">
+    </div>
+  </div>
+  <div class="muted" style="margin-top:4px;">
+    Valori tipici: 3,40% + €0,35 per le normali transazioni commerciali. Puoi modificare se usi altre tariffe (es. QR con percentuale ridotta).
+  </div>
+
+  <button class="btn btn-primary" onclick="calcola()">Calcola</button>
+
+  <div class="card">
+    <h2>Risultato</h2>
+    <div class="row">
+      <span>Ricavo totale</span>
+      <span id="outRicavo">€ 0,00</span>
+    </div>
+    <div class="row">
+      <span>Costo variabile totale</span>
+      <span id="outVar">€ 0,00</span>
+    </div>
+    <div class="row">
+      <span>Costo marketing totale</span>
+      <span id="outMarketing">€ 0,00</span>
+    </div>
+    <div class="row">
+      <span>Commissioni marketplace + PayPal</span>
+      <span id="outFee">€ 0,00</span>
+    </div>
+    <div class="muted" id="outFeeDettaglio"></div>
+    <hr>
+    <div class="row highlight">
+      <strong>Profitto</strong>
+      <strong id="outProfit">€ 0,00</strong>
+    </div>
+    <div class="row">
+      <span>Margine</span>
+      <span id="outMargine">0 %</span>
+    </div>
+  </div>
+
+  <script>
+    function val(id) {
+      var raw = document.getElementById(id).value;
+      raw = raw.replace(",", ".");
+      var v = parseFloat(raw);
+      if (isNaN(v)) {
+        return 0;
+      }
+      return v;
+    }
+
+    function setVal(id, value) {
+      document.getElementById(id).value = value;
+    }
+
+    function formatEuro(n) {
+      return "€ " + n.toFixed(2).replace(".", ",");
+    }
+
+    function round2(n) {
+      return Math.round(n * 100) / 100;
+    }
+
+    function applyPreset() {
+      var preset = document.getElementById("presetCommissioni").value;
+
+      if (preset === "etsy_it") {
+        // Etsy Italia – simile a Alura
+        setVal("listingFee", 0.20);
+        setVal("feeTransPct", 6.5);
+        setVal("feePayPct", 4.2);
+        setVal("feePayFissa", 0.25);
+        setVal("feeAltrePct", 0.32);  // tassa regolatoria
+        setVal("feeAltreFissa", 0);
+      } else if (preset === "ebay_priv") {
+        // eBay venditore privato Italia
+        // Commissione sul valore finale: 5% + 0,35 € per ordine + 0,43% adeguamento normativo :contentReference[oaicite:0]{index=0}
+        setVal("listingFee", 0);      // inserzioni di solito gratuite fino a 150
+        setVal("feeTransPct", 5.0);
+        setVal("feePayPct", 0);
+        setVal("feePayFissa", 0.35);
+        setVal("feeAltrePct", 0.43);  // adeguamento normativo
+        setVal("feeAltreFissa", 0);
+      } else if (preset === "ebay_pro") {
+        // eBay venditore professionale, categoria Abbigliamento e accessori
+        // Commissione sul valore finale: 11% + 0,35 € per ordine + 0,35% adeguamento normativo :contentReference[oaicite:1]{index=1}
+        setVal("listingFee", 0);      // puoi aggiungere qui la media dei costi d'inserzione se vuoi
+        setVal("feeTransPct", 11.0);
+        setVal("feePayPct", 0);
+        setVal("feePayFissa", 0.35);
+        setVal("feeAltrePct", 0.35);  // adeguamento normativo
+        setVal("feeAltreFissa", 0);
+      } else if (preset === "manuale") {
+        // non tocchiamo nulla, usi i valori che hai messo tu
+      }
+      // PayPal lo teniamo sempre uguale: puoi attivarlo/disattivarlo con la spunta
+    }
+
+    function calcola() {
+      var prezzo = val("prezzo");
+      var sconto = val("sconto");
+      var spedizioneVendita = val("spedizioneVendita");
+      var qta = val("qta");
+      if (qta < 0) qta = 0;
+
+      var costoProdotto = val("costoProdotto");
+      var costoSpedizione = val("costoSpedizione");
+      var costoMarketing = val("costoMarketing");
+
+      var listingFee = val("listingFee");
+      var feeTransPct = val("feeTransPct");
+      var feePayPct = val("feePayPct");
+      var feePayFissa = val("feePayFissa");
+      var feeAltrePct = val("feeAltrePct");
+      var feeAltreFissa = val("feeAltreFissa");
+
+      var paypalPct = val("paypalPct");
+      var paypalFissa = val("paypalFissa");
+      var usePaypal = document.getElementById("usePaypal").checked;
+
+      // Prezzo dopo sconto
+      var prezzoScontato = prezzo * (1 - sconto / 100);
+
+      // Ricavo totale
+      var ricavoTot = qta * (prezzoScontato + spedizioneVendita);
+
+      // Costi
+      var costoVariabile = qta * (costoProdotto + costoSpedizione);
+      var costoMarketingTot = qta * costoMarketing;
+
+      // Commissioni marketplace (arrotondate singolarmente)
+      var commissioneTrans = round2(ricavoTot * feeTransPct / 100);
+      var commissionePay = round2(ricavoTot * feePayPct / 100 + feePayFissa);
+      var commissioneAltrePct = round2(ricavoTot * feeAltrePct / 100);
+
+      var commissioneListing = qta * listingFee;
+      var commissioneAltreFisse = feeAltreFissa;
+
+      // Commissioni PayPal
+      var commissionePaypal = 0;
+      if (usePaypal) {
+        commissionePaypal = round2(ricavoTot * paypalPct / 100 + paypalFissa);
+      }
+
+      var commissioniTot =
+        commissioneTrans +
+        commissionePay +
+        commissioneAltrePct +
+        commissioneListing +
+        commissioneAltreFisse +
+        commissionePaypal;
+
+      var profitto = ricavoTot - costoVariabile - costoMarketingTot - commissioniTot;
+      var margine = ricavoTot > 0 ? (profitto / ricavoTot * 100) : 0;
+
+      document.getElementById("outRicavo").textContent = formatEuro(ricavoTot);
+      document.getElementById("outVar").textContent = formatEuro(costoVariabile);
+      document.getElementById("outMarketing").textContent = formatEuro(costoMarketingTot);
+      document.getElementById("outFee").textContent = formatEuro(commissioniTot);
+      document.getElementById("outProfit").textContent = formatEuro(profitto);
+      document.getElementById("outMargine").textContent =
+        margine.toFixed(2).replace(".", ",") + " %";
+
+      var dettaglio = "Dettaglio: transazione " + formatEuro(commissioneTrans) +
+        " · pagamenti marketplace " + formatEuro(commissionePay) +
+        " · altre % " + formatEuro(commissioneAltrePct) +
+        " · listing " + formatEuro(commissioneListing);
+      if (commissioneAltreFisse) {
+        dettaglio += " · altre fisse " + formatEuro(commissioneAltreFisse);
+      }
+      if (commissionePaypal) {
+        dettaglio += " · PayPal " + formatEuro(commissionePaypal);
+      }
+      document.getElementById("outFeeDettaglio").textContent = dettaglio;
+    }
+
+    // Esegui appena la pagina è pronta
+    window.onload = function () {
+      var sel = document.getElementById("presetCommissioni");
+      if (sel) {
+        sel.value = "etsy_it"; // partiamo da Etsy, ma puoi cambiare
+        applyPreset();
+      }
+      calcola();
+    };
+  </script>
+</body>
+</html>
